@@ -93,7 +93,10 @@ app.get("/api/health/supabase", async (_req, res) => {
 // Supabase-backed authentication does not require the legacy MongoDB connection.
 // Other legacy modules remain on MongoDB until their Supabase repositories are migrated.
 app.use(async (req, res, next) => {
-  if (env.authProvider === "supabase" && req.path.startsWith("/api/auth")) {
+  if (
+    env.authProvider === "supabase" &&
+    (req.path.startsWith("/api/auth") || req.path.startsWith("/api/departments"))
+  ) {
     return next();
   }
   try {
