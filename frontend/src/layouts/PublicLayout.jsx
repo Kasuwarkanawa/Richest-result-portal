@@ -14,7 +14,7 @@ export default function PublicLayout({ children }) {
 
             <div>
               <h1 className="text-xl font-bold text-[#243447] sm:text-2xl">
-                The Kavery Engineering College (Autonomous), Mecheri
+                HAJIYA RAKIYA GERAWA COLLEGE OF HEALTH SCIENCE AND TECHNOLOGY KANO
               </h1>
               <p className="mt-1 text-sm text-[#6B7A8C]">Student Result Portal</p>
             </div>
@@ -29,7 +29,7 @@ export default function PublicLayout({ children }) {
             </Link>
             <Link
               to="/login"
-              className="rounded-xl bg-[#7C9CCF] px-4 py-2 text-sm font-medium text-white hover:bg-[#5F7FAF]"
+              className="rounded-xl bg-[#176B4D] px-4 py-2 text-sm font-medium text-white hover:bg-[#21845F]"
             >
               Admin Login
             </Link>
