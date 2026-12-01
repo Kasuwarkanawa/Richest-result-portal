@@ -27,6 +27,33 @@ import ResultSearchPage from "../pages/public-results/ResultSearchPage";
 import ResultViewPage from "../pages/public-results/ResultViewPage";
 import ResultHistoryPage from "../pages/public-results/ResultHistoryPage";
 
+const R = {
+  SUPER_ADMIN: "SUPER_ADMIN",
+  EXAM_CELL_ADMIN: "EXAM_CELL_ADMIN",
+  DEPARTMENT_ADMIN: "DEPARTMENT_ADMIN",
+  DATA_ENTRY_OPERATOR: "DATA_ENTRY_OPERATOR",
+  VERIFIER: "VERIFIER"
+};
+const ALL = Object.values(R);
+const ACADEMIC_READ = ALL;
+const ACADEMIC_WRITE = [R.SUPER_ADMIN, R.EXAM_CELL_ADMIN];
+const STUDENT_READ = ALL;
+const STUDENT_WRITE = [R.SUPER_ADMIN, R.EXAM_CELL_ADMIN, R.DEPARTMENT_ADMIN];
+const EXAM_READ = ALL;
+const EXAM_WRITE = [R.SUPER_ADMIN, R.EXAM_CELL_ADMIN];
+const REGISTRATION_WRITE = [R.SUPER_ADMIN, R.EXAM_CELL_ADMIN, R.DEPARTMENT_ADMIN];
+const MARK_READ = ALL;
+const MARK_WRITE = [R.SUPER_ADMIN, R.EXAM_CELL_ADMIN, R.DEPARTMENT_ADMIN, R.DATA_ENTRY_OPERATOR];
+const VERIFY = [R.SUPER_ADMIN, R.EXAM_CELL_ADMIN, R.VERIFIER];
+const RESULT_READ = [R.SUPER_ADMIN, R.EXAM_CELL_ADMIN, R.DEPARTMENT_ADMIN, R.VERIFIER];
+const RESULT_PROCESS = VERIFY;
+const PUBLISH_READ = RESULT_READ;
+const PUBLISH_WRITE = [R.SUPER_ADMIN, R.EXAM_CELL_ADMIN];
+
+const guard = (element, allowedRoles = ALL) => (
+  <ProtectedRoute allowedRoles={allowedRoles}>{element}</ProtectedRoute>
+);
+
 export const router = createBrowserRouter(
   [
     { path: "/", element: <HomePage /> },
@@ -36,30 +63,26 @@ export const router = createBrowserRouter(
     { path: "/results/history", element: <ResultHistoryPage /> },
     {
       path: "/admin",
-      element: (
-        <ProtectedRoute>
-          <AdminLayout />
-        </ProtectedRoute>
-      ),
+      element: guard(<AdminLayout />),
       children: [
-        { path: "dashboard", element: <DashboardPage /> },
-        { path: "academic/departments", element: <DepartmentsPage /> },
-        { path: "academic/programs", element: <ProgramsPage /> },
-        { path: "academic/regulations", element: <RegulationsPage /> },
-        { path: "academic/batches", element: <BatchesPage /> },
-        { path: "academic/semesters", element: <SemestersPage /> },
-        { path: "academic/subjects", element: <SubjectsPage /> },
-        { path: "academic/grading-policies", element: <GradingPoliciesPage /> },
-        { path: "academic/curriculum-mappings", element: <CurriculumMappingsPage /> },
-        { path: "students", element: <StudentsPage /> },
-        { path: "students/import", element: <StudentImportPage /> },
-        { path: "exams/sessions", element: <ExamSessionsPage /> },
-        { path: "exams/registrations", element: <ExamRegistrationsPage /> },
-        { path: "exams/registration-pdf", element: <RegistrationPdfExportPage /> },
-        { path: "exams/marks/import", element: <MarkImportPage /> },
-        { path: "exams/marks", element: <MarkEntriesPage /> },
-        { path: "results/processing", element: <ResultsProcessingPage /> },
-        { path: "results/publish", element: <PublishWorkflowPage /> }
+        { path: "dashboard", element: guard(<DashboardPage />) },
+        { path: "academic/departments", element: guard(<DepartmentsPage />, ACADEMIC_READ) },
+        { path: "academic/programs", element: guard(<ProgramsPage />, ACADEMIC_READ) },
+        { path: "academic/regulations", element: guard(<RegulationsPage />, ACADEMIC_READ) },
+        { path: "academic/batches", element: guard(<BatchesPage />, ACADEMIC_READ) },
+        { path: "academic/semesters", element: guard(<SemestersPage />, ACADEMIC_READ) },
+        { path: "academic/subjects", element: guard(<SubjectsPage />, ACADEMIC_READ) },
+        { path: "academic/grading-policies", element: guard(<GradingPoliciesPage />, ACADEMIC_READ) },
+        { path: "academic/curriculum-mappings", element: guard(<CurriculumMappingsPage />, ACADEMIC_READ) },
+        { path: "students", element: guard(<StudentsPage />, STUDENT_READ) },
+        { path: "students/import", element: guard(<StudentImportPage />, STUDENT_WRITE) },
+        { path: "exams/sessions", element: guard(<ExamSessionsPage />, EXAM_READ) },
+        { path: "exams/registrations", element: guard(<ExamRegistrationsPage />, EXAM_READ) },
+        { path: "exams/registration-pdf", element: guard(<RegistrationPdfExportPage />, EXAM_READ) },
+        { path: "exams/marks/import", element: guard(<MarkImportPage />, MARK_WRITE) },
+        { path: "exams/marks", element: guard(<MarkEntriesPage />, MARK_READ) },
+        { path: "results/processing", element: guard(<ResultsProcessingPage />, RESULT_READ) },
+        { path: "results/publish", element: guard(<PublishWorkflowPage />, PUBLISH_WRITE) }
       ]
     }
   ],
