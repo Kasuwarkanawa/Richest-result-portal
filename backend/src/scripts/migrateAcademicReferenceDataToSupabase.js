@@ -12,6 +12,24 @@ import { Subject } from "../modules/subjects/subject.model.js";
 import { CurriculumMapping } from "../modules/curriculum/curriculumMapping.model.js";
 
 const APPLY = process.argv.includes("--apply");
+const CONFIRMATION = process.env.CONFIRM_RIGCHEST_REFERENCE_MIGRATION;
+
+function stableId(entityType, legacyId) {
+  const sourceId = String(legacyId ?? "");
+  if (!sourceId) throw new Error(`Missing legacy ID for ${entityType}`);
+  const bytes = createHash("sha256")
+    .update(`rigchest:mongo-to-postgres:v1:${entityType}:${sourceId}`)
+    .digest().subarray(0, 16);
+  // RFC 9562 UUIDv8 custom deterministic identifier.
+  bytes[6] = (bytes[6] & 0x0f) | 0x80;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = bytes.toString("hex");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
+function checksum(doc) {
+  return createHash("sha256").update(JSON.stringify(doc)).digest("hex");
+}
 
 const ENTITY_ORDER = [
   ["departments", Department, (doc) => ({
@@ -56,19 +74,11 @@ const ENTITY_ORDER = [
   })]
 ];
 
-function stableId(entityType, legacyId) {
-  const sourceId = String(legacyId ?? "");
-  if (!sourceId) throw new Error(`Missing legacy ID for ${entityType}`);
-  const bytes = createHash("sha256").update(`rigchest:mongo-to-postgres:v1:${entityType}:${sourceId}`).digest().subarray(0, 16);
-  // RFC 9562 UUIDv8 custom deterministic identifier; never reinterpret ObjectIds as UUIDs.
-  bytes[6] = (bytes[6] & 0x0f) | 0x80;
-  bytes[8] = (bytes[8] & 0x3f) | 0x80;
-  const hex = bytes.toString("hex");
-  return `${hex.slice(0,8)}-${hex.slice(8,12)}-${hex.slice(12,16)}-${hex.slice(16,20)}-${hex.slice(20)}`;
-}
-
 async function supabaseRpc(functionName, body) {
-  const baseUrl = env.supabaseUrl.replace(/\/+$/, "");
+  if (!env.supabaseUrl || !env.supabaseServiceRoleKey) {
+    throw new Error("Supabase is not configured; set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY");
+  }
+  const baseUrl = env.supabaseUrl.replace(/\\/+$/, "");
   const response = await fetch(`${baseUrl}/rest/v1/rpc/${functionName}`, {
     method: "POST",
     headers: {
@@ -79,24 +89,148 @@ async function supabaseRpc(functionName, body) {
     },
     body: JSON.stringify(body)
   });
-  const text = await response.text();
+  const responseText = await response.text();
   let data = null;
-  try { data = text ? JSON.parse(text) : null; } catch { data = text; }
-  if (!response.ok) throw new Error(data?.message || data?.hint || `Supabase RPC ${functionName} failed (${response.status})`);
+  try { data = responseText ? JSON.parse(responseText) : null; }
+  catch { data = responseText; }
+  if (!response.ok) {
+    throw new Error(data?.message || data?.hint || `Supabase RPC ${functionName} failed (${response.status})`);
+  }
   return data;
 }
 
-const chunk = (items, size = 100) => {
-  const groups = [];
-  for (let i = 0; i < items.length; i += size) groups.push(items.slice(i, i + size));
-  return groups;
-};
+function validateReferences(records) {
+  const errors = [];
+  const ids = Object.fromEntries(
+    Object.entries(records).map(([type, docs]) => [type, new Set(docs.map((doc) => String(doc._id)))])
+  );
+  const references = [
+    ["programs", "departmentId", "departments"],
+    ["curriculum_mappings", "batchId", "batches"],
+    ["curriculum_mappings", "programId", "programs"],
+    ["curriculum_mappings", "regulationId", "regulations"],
+    ["curriculum_mappings", "semesterId", "semesters"],
+    ["curriculum_mappings", "subjectId", "subjects"]
+  ];
+  for (const [entity, field, target] of references) {
+    for (const doc of records[entity]) {
+      const value = doc[field];
+      if (!value || !ids[target].has(String(value))) {
+        errors.push(`${entity} ${doc._id}: missing ${field} reference to ${target} (${value ?? "empty"})`);
+      }
+    }
+  }
+  return errors;
+}
 
 async function createRun() {
   const id = await supabaseRpc("rigchest_create_migration_run", {
-    p_notes: "Academic reference-data migration; deterministic UUIDv8 mappings; source MongoDB remains authoritative."
+    p_notes: "Academic reference-data migration; deterministic UUIDv8 mappings; MongoDB remains authoritative."
   });
-  if (typeof id !== "string") throw new Error("Could not create Supabase migration run record");
+  if (typeof id !== "string") throw new Error("Supabase did not return a migration run UUID");
   return id;
 }
 
+async function finishRun(runId, status, counts, notes = "") {
+  await supabaseRpc("rigchest_finish_migration_run", {
+    p_run_id: runId,
+    p_status: status,
+    p_entity_counts: counts,
+    p_notes: notes
+  });
+}
+
+async function migrate() {
+  if (APPLY && CONFIRMATION !== "YES") {
+    throw new Error("Apply mode requires --apply and CONFIRM_RIGCHEST_REFERENCE_MIGRATION=YES");
+  }
+
+  await connectDB();
+  const records = {};
+  for (const [entity, Model] of ENTITY_ORDER) {
+    records[entity] = await Model.find({}).sort({ _id: 1 }).lean();
+  }
+
+  const counts = Object.fromEntries(
+    Object.entries(records).map(([entity, docs]) => [entity, docs.length])
+  );
+  const errors = validateReferences(records);
+  const payloads = {};
+  for (const [entity, , map] of ENTITY_ORDER) {
+    payloads[entity] = records[entity].map((doc) => ({
+      id: stableId(entity, doc._id),
+      ...map(doc)
+    }));
+  }
+
+  console.log(JSON.stringify({
+    mode: APPLY ? "APPLY" : "DRY_RUN",
+    source: "MongoDB",
+    target: "Supabase PostgreSQL",
+    counts,
+    totalRecords: Object.values(counts).reduce((sum, count) => sum + count, 0),
+    relationshipErrors: errors.length,
+    errors: errors.slice(0, 50)
+  }, null, 2));
+
+  if (errors.length) {
+    throw new Error(`Reference-data validation failed with ${errors.length} relationship error(s); no Supabase rows were written.`);
+  }
+  if (!APPLY) {
+    console.log("Dry-run complete. No Supabase data or migration ledger was changed.");
+    return;
+  }
+
+  const runId = await createRun();
+  try {
+    for (const [entity] of ENTITY_ORDER) {
+      for (let offset = 0; offset < payloads[entity].length; offset += 100) {
+        const batch = payloads[entity].slice(offset, offset + 100);
+        if (batch.length) {
+          await supabaseRequest(entity, {
+            method: "POST",
+            query: "on_conflict=id",
+            body: batch,
+            prefer: "resolution=merge-duplicates,return=minimal"
+          });
+        }
+      }
+    }
+
+    const mappingRows = [];
+    for (const [entity] of ENTITY_ORDER) {
+      for (const doc of records[entity]) {
+        mappingRows.push({
+          migration_run_id: runId,
+          entity_type: entity,
+          legacy_id: String(doc._id),
+          target_id: stableId(entity, doc._id),
+          source_checksum: checksum(doc)
+        });
+      }
+    }
+    for (let offset = 0; offset < mappingRows.length; offset += 100) {
+      await supabaseRpc("rigchest_record_legacy_mappings", {
+        p_rows: mappingRows.slice(offset, offset + 100)
+      });
+    }
+    await finishRun(runId, "COMPLETED", counts, "Reference data migrated and legacy ID mappings recorded.");
+    console.log(JSON.stringify({ status: "COMPLETED", runId, counts }, null, 2));
+  } catch (error) {
+    try {
+      await finishRun(runId, "FAILED", counts, error.message);
+    } catch (ledgerError) {
+      console.error("Could not mark migration run as FAILED:", ledgerError.message);
+    }
+    throw error;
+  }
+}
+
+migrate()
+  .catch((error) => {
+    console.error("Academic reference-data migration failed:", error.message);
+    process.exitCode = 1;
+  })
+  .finally(async () => {
+    await mongoose.disconnect().catch(() => {});
+  });
