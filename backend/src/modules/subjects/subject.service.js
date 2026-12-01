@@ -1,7 +1,13 @@
 import mongoose from "mongoose";
 import { Subject } from "./subject.model.js";
 import { ApiError } from "../../utils/apiError.js";
+import { env } from "../../config/env.js";
+import { supabaseRequest } from "../../config/supabase.js";
 import { SUBJECT_TYPES } from "../../config/constants.js";
+
+const mapSubject = (r) => r && ({ _id:r.id, id:r.id, code:r.code, name:r.name, shortName:r.short_name, subjectType:r.subject_type, credits:r.credits, internalMax:r.internal_max, externalMax:r.external_max, totalMax:r.total_max, hasInternal:r.has_internal, hasExternal:r.has_external, isActive:r.is_active, createdAt:r.created_at, updatedAt:r.updated_at });
+const validId = (id) => /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(id));
+const getSubject = async (id) => { if(!validId(id)) throw new ApiError(400,"Invalid subject ID"); const rows=await supabaseRequest("subjects",{query:`id=eq.${id}&select=*`}); if(!rows[0]) throw new ApiError(404,"Subject not found"); return rows[0]; };
 
 const validateSubjectRules = ({
   subjectType,
@@ -34,6 +40,7 @@ const validateSubjectRules = ({
 };
 
 export const createSubjectService = async (payload) => {
+  if (env.authProvider === "supabase") { const normalized={code:payload.code.toUpperCase(),name:payload.name.trim(),shortName:payload.shortName?.trim()||"",subjectType:payload.subjectType,credits:payload.credits,internalMax:payload.internalMax,externalMax:payload.externalMax,totalMax:payload.totalMax,hasInternal:payload.hasInternal!==undefined?payload.hasInternal:payload.internalMax>0,hasExternal:payload.hasExternal!==undefined?payload.hasExternal:payload.externalMax>0}; validateSubjectRules(normalized); const dup=await supabaseRequest("subjects",{query:`code=eq.${encodeURIComponent(normalized.code)}&select=id`}); if(dup.length)throw new ApiError(409,"Subject code already exists"); const rows=await supabaseRequest("subjects",{method:"POST",query:"select=*",body:{code:normalized.code,name:normalized.name,short_name:normalized.shortName,subject_type:normalized.subjectType,credits:normalized.credits,internal_max:normalized.internalMax,external_max:normalized.externalMax,total_max:normalized.totalMax,has_internal:normalized.hasInternal,has_external:normalized.hasExternal,is_active:true},prefer:"return=representation"});return mapSubject(rows[0]); }
   const normalizedPayload = {
     code: payload.code.toUpperCase(),
     name: payload.name.trim(),
@@ -60,10 +67,12 @@ export const createSubjectService = async (payload) => {
 };
 
 export const getAllSubjectsService = async () => {
+  if (env.authProvider === "supabase") return (await supabaseRequest("subjects",{query:"select=*&order=created_at.desc"})).map(mapSubject);
   return Subject.find().sort({ createdAt: -1 });
 };
 
 export const getSubjectByIdService = async (subjectId) => {
+  if (env.authProvider === "supabase") return mapSubject(await getSubject(subjectId));
   if (!mongoose.Types.ObjectId.isValid(subjectId)) {
     throw new ApiError(400, "Invalid subject ID");
   }
@@ -78,6 +87,7 @@ export const getSubjectByIdService = async (subjectId) => {
 };
 
 export const updateSubjectService = async (subjectId, payload) => {
+  if (env.authProvider === "supabase") { const old=await getSubject(subjectId); const v={code:payload.code!==undefined?payload.code.toUpperCase():old.code,name:payload.name!==undefined?payload.name.trim():old.name,shortName:payload.shortName!==undefined?payload.shortName.trim():old.short_name,subjectType:payload.subjectType??old.subject_type,credits:payload.credits??old.credits,internalMax:payload.internalMax??old.internal_max,externalMax:payload.externalMax??old.external_max,totalMax:payload.totalMax??old.total_max,hasInternal:payload.hasInternal??old.has_internal,hasExternal:payload.hasExternal??old.has_external};validateSubjectRules(v);if(payload.code){const dup=await supabaseRequest("subjects",{query:`code=eq.${encodeURIComponent(v.code)}&id=neq.${subjectId}&select=id`});if(dup.length)throw new ApiError(409,"Subject code already exists");}const body={code:v.code,name:v.name,short_name:v.shortName,subject_type:v.subjectType,credits:v.credits,internal_max:v.internalMax,external_max:v.externalMax,total_max:v.totalMax,has_internal:v.hasInternal,has_external:v.hasExternal};if(payload.isActive!==undefined)body.is_active=payload.isActive;const rows=await supabaseRequest("subjects",{method:"PATCH",query:`id=eq.${subjectId}&select=*`,body,prefer:"return=representation"});return mapSubject(rows[0]); }
   if (!mongoose.Types.ObjectId.isValid(subjectId)) {
     throw new ApiError(400, "Invalid subject ID");
   }
@@ -130,6 +140,7 @@ export const updateSubjectService = async (subjectId, payload) => {
 };
 
 export const toggleSubjectStatusService = async (subjectId) => {
+  if (env.authProvider === "supabase") { const old=await getSubject(subjectId); const rows=await supabaseRequest("subjects",{method:"PATCH",query:`id=eq.${subjectId}&select=*`,body:{is_active:!old.is_active},prefer:"return=representation"}); return mapSubject(rows[0]); }
   if (!mongoose.Types.ObjectId.isValid(subjectId)) {
     throw new ApiError(400, "Invalid subject ID");
   }
