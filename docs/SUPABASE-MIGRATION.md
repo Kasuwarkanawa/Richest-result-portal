@@ -57,3 +57,14 @@ A private migration ledger has now been created in the target Supabase project:
 - Ensure public result lookup returns only published snapshot payloads after register number + PIN verification.
 - Do not deploy or change production environment variables until authentication, student import, marks, result calculations, publication, rollback, and printing tests pass.
 - Do not remove the MongoDB dependency or production MongoDB secret until all Mongoose imports and production code paths have been migrated and verified.
+
+
+## Academic reference-data migration utility
+- Script: `backend/src/scripts/migrateAcademicReferenceDataToSupabase.js`.
+- Command: `npm run migrate:academic-reference-data` (dry-run; does not write to Supabase).
+- The dry-run reads MongoDB reference entities, counts them, and validates all department/program/batch/regulation/semester/subject relationships before writing.
+- The write mode requires both `CONFIRM_RIGCHEST_REFERENCE_MIGRATION=YES` and `--apply`. It migrates departments, programs, regulations, batches, semesters, subjects, then curriculum mappings.
+- Target IDs are deterministic RFC 9562 UUIDv8 identifiers derived from entity type and legacy Mongo ID; the original Mongo ObjectId is never cast to a UUID.
+- Data rows are upserted by target UUID. The mapping ledger is written through three SECURITY DEFINER RPC functions that are executable only by `service_role`; direct access to the private schema remains revoked for `anon` and `authenticated`.
+- The utility preserves created/updated timestamps and validates foreign-key references before starting writes. MongoDB remains the source of truth.
+- This utility has not yet been run against the live MongoDB data. Supabase reference tables and the migration ledger remain empty until a verified dry-run and explicit apply operation are performed.
