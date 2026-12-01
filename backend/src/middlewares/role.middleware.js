@@ -6,7 +6,8 @@ export const roleMiddleware = (...allowedRoles) => {
       return next(new ApiError(401, "Unauthorized access"));
     }
 
-    if (!allowedRoles.includes(req.user.role)) {
+    const effectiveRole = req.user.role === "ADMIN" ? "SUPER_ADMIN" : req.user.role;
+    if (!allowedRoles.includes(effectiveRole)) {
       return next(new ApiError(403, "You do not have permission to access this resource"));
     }
 

@@ -2,6 +2,17 @@ import mongoose from "mongoose";
 import { GradingPolicy } from "./gradingPolicy.model.js";
 import { Regulation } from "../regulations/regulation.model.js";
 import { ApiError } from "../../utils/apiError.js";
+import { env } from "../../config/env.js";
+import { supabaseRequest } from "../../config/supabase.js";
+import { createSupabaseGradingPolicyRepository } from "./supabaseGradingPolicy.repository.js";
+
+const supabaseGradingPolicies = createSupabaseGradingPolicyRepository({ request: supabaseRequest });
+const translateSupabaseGradingError = (error) => {
+  if (error?.status === 404) throw new ApiError(404, error.message);
+  if (error?.status === 409) throw new ApiError(409, error.message);
+  if (error instanceof TypeError) throw new ApiError(400, error.message);
+  throw error;
+};
 
 const ensureRegulationExists = async (regulationId) => {
   if (!mongoose.Types.ObjectId.isValid(regulationId)) {
@@ -72,6 +83,7 @@ const validatePolicyRules = ({
 };
 
 export const createGradingPolicyService = async (payload) => {
+  if (env.authProvider === "supabase") { try { return await supabaseGradingPolicies.createGradingPolicy(payload); } catch (error) { translateSupabaseGradingError(error); } }
   await ensureRegulationExists(payload.regulationId);
 
   validatePolicyRules(payload);
@@ -105,12 +117,14 @@ export const createGradingPolicyService = async (payload) => {
 };
 
 export const getAllGradingPoliciesService = async () => {
+  if (env.authProvider === "supabase") { try { return await supabaseGradingPolicies.listGradingPolicies(); } catch (error) { translateSupabaseGradingError(error); } }
   return GradingPolicy.find()
     .populate("regulationId", "code name effectiveFromBatchYear effectiveToBatchYear isActive")
     .sort({ createdAt: -1 });
 };
 
 export const getGradingPolicyByIdService = async (gradingPolicyId) => {
+  if (env.authProvider === "supabase") { try { const item = await supabaseGradingPolicies.findGradingPolicyById(gradingPolicyId); if (!item) throw new ApiError(404, "Grading policy not found"); return item; } catch (error) { translateSupabaseGradingError(error); } }
   if (!mongoose.Types.ObjectId.isValid(gradingPolicyId)) {
     throw new ApiError(400, "Invalid grading policy ID");
   }
@@ -128,6 +142,7 @@ export const getGradingPolicyByIdService = async (gradingPolicyId) => {
 };
 
 export const updateGradingPolicyService = async (gradingPolicyId, payload) => {
+  if (env.authProvider === "supabase") { try { const item = await supabaseGradingPolicies.updateGradingPolicy(gradingPolicyId, payload); if (!item) throw new ApiError(404, "Grading policy not found"); return item; } catch (error) { translateSupabaseGradingError(error); } }
   if (!mongoose.Types.ObjectId.isValid(gradingPolicyId)) {
     throw new ApiError(400, "Invalid grading policy ID");
   }
@@ -200,6 +215,7 @@ export const updateGradingPolicyService = async (gradingPolicyId, payload) => {
 };
 
 export const toggleGradingPolicyStatusService = async (gradingPolicyId) => {
+  if (env.authProvider === "supabase") { try { const item = await supabaseGradingPolicies.toggleGradingPolicyStatus(gradingPolicyId); if (!item) throw new ApiError(404, "Grading policy not found"); return item; } catch (error) { translateSupabaseGradingError(error); } }
   if (!mongoose.Types.ObjectId.isValid(gradingPolicyId)) {
     throw new ApiError(400, "Invalid grading policy ID");
   }

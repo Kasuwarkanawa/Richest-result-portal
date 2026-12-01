@@ -4,6 +4,17 @@ import { Regulation } from "../regulations/regulation.model.js";
 import { Batch } from "../batches/batch.model.js";
 import { User } from "../users/user.model.js";
 import { ApiError } from "../../utils/apiError.js";
+import { env } from "../../config/env.js";
+import { supabaseRequest } from "../../config/supabase.js";
+import { createSupabaseExamSessionRepository } from "./supabaseExamSession.repository.js";
+
+const supabaseExamSessions = createSupabaseExamSessionRepository({ request: supabaseRequest });
+const translateSupabaseExamError = (error) => {
+  if (error?.status === 404) throw new ApiError(404, error.message);
+  if (error?.status === 409) throw new ApiError(409, error.message);
+  if (error instanceof TypeError) throw new ApiError(400, error.message);
+  throw error;
+};
 
 const ensureValidObjectId = (id, label) => {
   if (!mongoose.Types.ObjectId.isValid(id)) {
@@ -103,6 +114,7 @@ const populateExamSession = (query) =>
     .populate("resultPublishedBy", "fullName email role");
 
 export const createExamSessionService = async (payload) => {
+  if (env.authProvider === "supabase") { try { return await supabaseExamSessions.createExamSession(payload); } catch (error) { translateSupabaseExamError(error); } }
   await Promise.all([
     ensureRegulationsExist(payload.applicableRegulationIds || []),
     ensureBatchesExist(payload.applicableBatchIds || []),
@@ -129,12 +141,14 @@ export const createExamSessionService = async (payload) => {
 };
 
 export const getAllExamSessionsService = async () => {
+  if (env.authProvider === "supabase") { try { return await supabaseExamSessions.listExamSessions(); } catch (error) { translateSupabaseExamError(error); } }
   return populateExamSession(
     ExamSession.find().sort({ createdAt: -1 })
   );
 };
 
 export const getExamSessionByIdService = async (examSessionId) => {
+  if (env.authProvider === "supabase") { try { const item=await supabaseExamSessions.findExamSessionById(examSessionId); if(!item) throw new ApiError(404,"Exam session not found"); return item; } catch (error) { translateSupabaseExamError(error); } }
   ensureValidObjectId(examSessionId, "exam session");
 
   const examSession = await populateExamSession(
@@ -149,6 +163,7 @@ export const getExamSessionByIdService = async (examSessionId) => {
 };
 
 export const updateExamSessionService = async (examSessionId, payload) => {
+  if (env.authProvider === "supabase") { try { const item=await supabaseExamSessions.updateExamSession(examSessionId,payload); if(!item) throw new ApiError(404,"Exam session not found"); return item; } catch (error) { translateSupabaseExamError(error); } }
   ensureValidObjectId(examSessionId, "exam session");
 
   const examSession = await ExamSession.findById(examSessionId);
@@ -248,6 +263,7 @@ export const updateExamSessionService = async (examSessionId, payload) => {
 };
 
 export const toggleExamSessionStatusService = async (examSessionId) => {
+  if (env.authProvider === "supabase") { try { const item=await supabaseExamSessions.toggleExamSessionStatus(examSessionId); if(!item) throw new ApiError(404,"Exam session not found"); return item; } catch (error) { translateSupabaseExamError(error); } }
   ensureValidObjectId(examSessionId, "exam session");
 
   const examSession = await ExamSession.findById(examSessionId);

@@ -4,9 +4,10 @@ on:
   push:
     branches:
       - migration/supabase-postgres
+      - fix/supabase-runtime-health-routing
   pull_request:
     branches:
-      - main
+      - migration/supabase-postgres
 
 jobs:
   syntax:

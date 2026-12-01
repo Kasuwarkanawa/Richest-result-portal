@@ -3,6 +3,7 @@ import jwt from "jsonwebtoken";
 import { User } from "../users/user.model.js";
 import { ApiError } from "../../utils/apiError.js";
 import { env } from "../../config/env.js";
+import { loginWithSupabase, getSupabaseUserById } from "./auth.supabase.service.js";
 
 const createAccessToken = (user) => {
   return jwt.sign(
@@ -31,6 +32,9 @@ const createRefreshToken = (user) => {
 };
 
 export const loginUser = async ({ email, password }) => {
+  if (env.authProvider === "supabase") {
+    return loginWithSupabase({ email, password });
+  }
   const user = await User.findOne({ email: email.toLowerCase() });
 
   if (!user) {
@@ -70,6 +74,9 @@ export const loginUser = async ({ email, password }) => {
 };
 
 export const getMe = async (userId) => {
+  if (env.authProvider === "supabase") {
+    return getSupabaseUserById(userId);
+  }
   const user = await User.findById(userId).select("-passwordHash");
 
   if (!user) {

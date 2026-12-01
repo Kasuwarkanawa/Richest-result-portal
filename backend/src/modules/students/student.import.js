@@ -8,6 +8,8 @@ import { Batch } from "../batches/batch.model.js";
 import { Semester } from "../semesters/semester.model.js";
 import { ACADEMIC_STATUSES } from "../../config/constants.js";
 import { generateStudentPin, hashStudentPin } from "./studentPin.js";
+import { env } from "../../config/env.js";
+import { supabaseRequest } from "../../config/supabase.js";
 
 const normalizeString = (value) => String(value ?? "").trim();
 const normalizeUpper = (value) => normalizeString(value).toUpperCase();
@@ -59,6 +61,47 @@ const buildLookupMaps = async () => {
   };
 };
 
+
+const importStudentsFromExcelSupabase = async (rows) => {
+  const [departments,programs,regulations,batches,semesters,existing] = await Promise.all([
+    supabaseRequest("departments",{query:"select=id,code"}),
+    supabaseRequest("programs",{query:"select=id,code,department_id"}),
+    supabaseRequest("regulations",{query:"select=id,code"}),
+    supabaseRequest("batches",{query:"select=id,label"}),
+    supabaseRequest("semesters",{query:"select=id,number"}),
+    supabaseRequest("students",{query:"select=register_number"})
+  ]);
+  const by=(items,key)=>new Map(items.map(x=>[String(x[key]).trim().toUpperCase(),x]));
+  const dept=by(departments,"code"),prog=by(programs,"code"),reg=by(regulations,"code"),batch=by(batches,"label"),semester=by(semesters,"number");
+  const used=new Set(existing.map(x=>x.register_number.toUpperCase()));
+  const summary={totalRows:rows.length,insertedCount:0,skippedCount:0,insertedStudents:[],skippedRows:[]};
+  for(let i=0;i<rows.length;i++){
+    const row=rows[i];
+    try{
+      const registerNumber=normalizeUpper(row.registerNumber),fullName=normalizeString(row.fullName);
+      const dob=parseExcelDate(row.dob),department=dept.get(normalizeUpper(row.departmentCode));
+      const program=prog.get(normalizeUpper(row.programCode)),regulation=reg.get(normalizeUpper(row.regulationCode));
+      const batchRow=batch.get(normalizeUpper(row.batchLabel)),semesterRow=semester.get(String(Number(row.currentSemesterNumber)));
+      const admissionYear=Number(row.admissionYear),academicStatus=normalizeUpper(row.academicStatus||"ACTIVE");
+      if(!registerNumber||!fullName||!dob||!department||!program||!regulation||!batchRow||!semesterRow||!admissionYear) throw new Error("Required student or academic reference is missing");
+      if(used.has(registerNumber)) throw new Error("Register number already exists");
+      if(program.department_id!==department.id) throw new Error("Program does not belong to selected department");
+      if(!Object.values(ACADEMIC_STATUSES).includes(academicStatus)) throw new Error("Invalid academic status");
+      const studentPin=generateStudentPin();
+      const inserted=await supabaseRequest("students",{method:"POST",query:"select=id,register_number,full_name",body:{
+        register_number:registerNumber,university_register_no:normalizeString(row.universityRegisterNo),full_name:fullName,
+        dob:dob.toISOString().slice(0,10),student_pin_hash:await hashStudentPin(studentPin),student_pin_generated_at:new Date().toISOString(),
+        gender:normalizeUpper(row.gender),mobile_no:normalizeString(row.mobileNo),email:normalizeLower(row.email),
+        department_id:department.id,program_id:program.id,regulation_id:regulation.id,batch_id:batchRow.id,
+        current_semester_id:semesterRow.id,academic_status:academicStatus,admission_year:admissionYear
+      },prefer:"return=representation"});
+      used.add(registerNumber);summary.insertedCount++;
+      summary.insertedStudents.push({...inserted[0],studentPin});
+    }catch(error){summary.skippedCount++;summary.skippedRows.push({rowNumber:i+2,registerNumber:row.registerNumber||"",reason:error.message});}
+  }
+  return summary;
+};
+
 export const importStudentsFromExcel = async (filePath) => {
   const workbook = xlsx.readFile(filePath);
   const firstSheetName = workbook.SheetNames[0];
@@ -69,6 +112,12 @@ export const importStudentsFromExcel = async (filePath) => {
 
   const worksheet = workbook.Sheets[firstSheetName];
   const rows = xlsx.utils.sheet_to_json(worksheet, { defval: "" });
+
+  if (env.authProvider === "supabase") {
+    const summary = await importStudentsFromExcelSupabase(rows);
+    try { fs.unlinkSync(filePath); } catch {}
+    return summary;
+  }
 
   const lookup = await buildLookupMaps();
 

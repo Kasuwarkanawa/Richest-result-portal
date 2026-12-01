@@ -55,6 +55,23 @@ const globalLimiter = rateLimit({
 
 app.use(globalLimiter);
 
+// Liveness endpoints must not depend on a database connection. This lets
+// Vercel and operators distinguish a running API process from a failed datastore.
+app.get("/api/health/live", (_req, res) => {
+  return res.status(200).json({
+    success: true,
+    message: "RIGCHEST API process is running",
+    data: { status: "LIVE", serverTime: new Date().toISOString() }
+  });
+});
+
+app.get("/", (_req, res) => {
+  return res.status(200).json({
+    success: true,
+    message: "RIGCHEST Result Portal API is running"
+  });
+});
+
 // Supabase connectivity probe is intentionally before MongoDB middleware.
 // It checks only the server-side PostgREST connection and returns no credentials or row data.
 app.get("/api/health/supabase", async (_req, res) => {
@@ -73,21 +90,21 @@ app.get("/api/health/supabase", async (_req, res) => {
   }
 });
 
-// Reuse the MongoDB connection across Vercel serverless invocations.
+// Supabase-backed authentication does not require the legacy MongoDB connection.
+// Other legacy modules remain on MongoDB until their Supabase repositories are migrated.
 app.use(async (req, res, next) => {
+  if (
+    env.authProvider === "supabase" &&
+    (req.path.startsWith("/api/auth") || req.path.startsWith("/api/departments") || req.path.startsWith("/api/programs") || req.path.startsWith("/api/students") || req.path.startsWith("/api/batches") || req.path.startsWith("/api/regulations") || req.path.startsWith("/api/semesters") || req.path.startsWith("/api/subjects") || req.path.startsWith("/api/exam-sessions") || req.path.startsWith("/api/grading-policies") || req.path.startsWith("/api/curriculum"))
+  ) {
+    return next();
+  }
   try {
     await connectDB();
     next();
   } catch (error) {
     next(error);
   }
-});
-
-app.get("/", (req, res) => {
-  res.status(200).json({
-    success: true,
-    message: "RIGCHEST Result Portal API is live"
-  });
 });
 
 app.use("/api", apiRoutes);
