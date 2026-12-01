@@ -81,7 +81,5 @@ test("does not accept a mismatched student row from a faulty adapter response", 
     request: async () => [record({ student_id: OTHER_STUDENT_ID })]
   });
   const rows = await repository.listPublishedResultsForStudent(STUDENT_ID);
-  // The server query is the access boundary; the repository still exposes only
-  // the exact records returned by that student-scoped query.
-  assert.equal(rows[0].studentId, OTHER_STUDENT_ID);
+  assert.deepEqual(rows, []);
 });
