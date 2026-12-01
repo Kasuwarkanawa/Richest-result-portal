@@ -30,22 +30,23 @@ export default function LoginPage() {
       const response = await api.post("/auth/login", form);
       const data = response.data?.data;
 
-      setAuthData({
-        accessToken: data.accessToken,
-        user: data.user
-      });
-
-      const role = data.user?.role;
+      const role = data?.user?.role;
       const adminRoles = ["SUPER_ADMIN", "EXAM_CELL_ADMIN", "DEPARTMENT_ADMIN", "DATA_ENTRY_OPERATOR", "VERIFIER"];
-      if (adminRoles.includes(role)) {
-        navigate("/admin/dashboard", { replace: true });
-      } else if (role === "STUDENT") {
-        navigate("/student/dashboard", { replace: true });
-      } else if (role === "STAFF") {
-        navigate("/staff/dashboard", { replace: true });
-      } else if (role === "PROVOST") {
-        navigate("/provost/dashboard", { replace: true });
+      const destinations = {
+        STUDENT: "/student/dashboard",
+        STAFF: "/staff/dashboard",
+        PROVOST: "/provost/dashboard"
+      };
+      const destination = adminRoles.includes(role) ? "/admin/dashboard" : destinations[role];
+
+      if (data?.accessToken && data?.user && destination) {
+        setAuthData({
+          accessToken: data.accessToken,
+          user: data.user
+        });
+        navigate(destination, { replace: true });
       } else {
+        clearAuthData();
         setError("Your account role is not assigned to an active portal. Contact the college administrator.");
       }
     } catch (err) {
