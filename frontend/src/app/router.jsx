@@ -22,6 +22,7 @@ import MarkImportPage from "../pages/admin/MarkImportPage";
 import MarkEntriesPage from "../pages/admin/MarkEntriesPage";
 import ResultsProcessingPage from "../pages/admin/ResultsProcessingPage";
 import PublishWorkflowPage from "../pages/admin/PublishWorkflowPage";
+import RolePortalPage from "../pages/RolePortalPage";
 
 import ResultSearchPage from "../pages/public-results/ResultSearchPage";
 import ResultViewPage from "../pages/public-results/ResultViewPage";
@@ -31,6 +32,9 @@ export const router = createBrowserRouter(
   [
     { path: "/", element: <HomePage /> },
     { path: "/login", element: <LoginPage /> },
+    { path: "/student/dashboard", element: <ProtectedRoute allowedRoles={["STUDENT"]}><RolePortalPage portal="student" /></ProtectedRoute> },
+    { path: "/staff/dashboard", element: <ProtectedRoute allowedRoles={["STAFF"]}><RolePortalPage portal="staff" /></ProtectedRoute> },
+    { path: "/provost/dashboard", element: <ProtectedRoute allowedRoles={["PROVOST"]}><RolePortalPage portal="provost" /></ProtectedRoute> },
     { path: "/results", element: <ResultSearchPage /> },
     { path: "/results/view", element: <ResultViewPage /> },
     { path: "/results/history", element: <ResultHistoryPage /> },
