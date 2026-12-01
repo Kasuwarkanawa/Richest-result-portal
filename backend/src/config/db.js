@@ -4,6 +4,9 @@ import { env } from "./env.js";
 let connectionPromise;
 
 export const connectDB = async () => {
+  if (!env.mongoUri) {
+    throw new Error("MongoDB is not configured. This endpoint has not yet been migrated to Supabase.");
+  }
   if (mongoose.connection.readyState === 1) {
     return mongoose.connection;
   }
