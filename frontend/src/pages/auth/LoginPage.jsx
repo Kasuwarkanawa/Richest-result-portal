@@ -39,8 +39,14 @@ export default function LoginPage() {
       const adminRoles = ["SUPER_ADMIN", "EXAM_CELL_ADMIN", "DEPARTMENT_ADMIN", "DATA_ENTRY_OPERATOR", "VERIFIER"];
       if (adminRoles.includes(role)) {
         navigate("/admin/dashboard", { replace: true });
+      } else if (role === "STUDENT") {
+        navigate("/student/dashboard", { replace: true });
+      } else if (role === "STAFF") {
+        navigate("/staff/dashboard", { replace: true });
+      } else if (role === "PROVOST") {
+        navigate("/provost/dashboard", { replace: true });
       } else {
-        setError("This account does not have an enabled portal yet. Contact the college administrator.");
+        setError("Your account role is not assigned to an active portal. Contact the college administrator.");
       }
     } catch (err) {
       setError(err?.response?.data?.message || "Login failed");
