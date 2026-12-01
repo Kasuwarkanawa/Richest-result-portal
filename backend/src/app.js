@@ -90,8 +90,12 @@ app.get("/api/health/supabase", async (_req, res) => {
   }
 });
 
-// Reuse the MongoDB connection across Vercel serverless invocations.
+// Supabase-backed authentication does not require the legacy MongoDB connection.
+// Other legacy modules remain on MongoDB until their Supabase repositories are migrated.
 app.use(async (req, res, next) => {
+  if (env.authProvider === "supabase" && req.path.startsWith("/api/auth")) {
+    return next();
+  }
   try {
     await connectDB();
     next();
