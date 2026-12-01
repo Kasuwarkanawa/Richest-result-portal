@@ -12,7 +12,7 @@ export default function LoginPage() {
     password: ""
   });
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState(() => new URLSearchParams(window.location.search).get("access") === "denied" ? "Access denied: your account is not authorized for the Admin Portal." : "");
 
   const handleChange = (event) => {
     setForm((prev) => ({
@@ -35,7 +35,13 @@ export default function LoginPage() {
         user: data.user
       });
 
-      navigate("/admin/dashboard");
+      const role = data.user?.role;
+      const adminRoles = ["SUPER_ADMIN", "EXAM_CELL_ADMIN", "DEPARTMENT_ADMIN", "DATA_ENTRY_OPERATOR", "VERIFIER"];
+      if (adminRoles.includes(role)) {
+        navigate("/admin/dashboard", { replace: true });
+      } else {
+        setError("This account does not have an enabled portal yet. Contact the college administrator.");
+      }
     } catch (err) {
       setError(err?.response?.data?.message || "Login failed");
     } finally {
