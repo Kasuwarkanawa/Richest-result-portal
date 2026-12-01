@@ -11,6 +11,10 @@ import { Subject } from "../modules/subjects/subject.model.js";
 import { CurriculumMapping } from "../modules/curriculum/curriculumMapping.model.js";
 
 const APPLY = process.argv.includes("--apply");
+const privateRequest = (table, options = {}) => supabaseRequest(table, {
+  ...options,
+  headers: { "Accept-Profile": "private", "Content-Profile": "private", ...(options.headers || {}) }
+});
 const ENTITY_ORDER = [
   ["departments", Department, (doc) => ({
     code: doc.code, name: doc.name, short_name: doc.shortName || "",
@@ -65,7 +69,6 @@ function stableId(entityType, legacyId) {
   return `${hex.slice(0,8)}-${hex.slice(8,12)}-${hex.slice(12,16)}-${hex.slice(16,20)}-${hex.slice(20)}`;
 }
 
-const iso = (value) => value ? new Date(value).toISOString() : new Date().toISOString();
 const chunk = (items, size = 100) => {
   const groups = [];
   for (let i = 0; i < items.length; i += size) groups.push(items.slice(i, i + size));
@@ -73,7 +76,7 @@ const chunk = (items, size = 100) => {
 };
 
 async function createRun() {
-  const rows = await supabaseRequest("migration_runs", {
+  const rows = await privateRequest("migration_runs", {
     method: "POST",
     query: "select=id",
     body: {
@@ -112,7 +115,7 @@ async function upsertEntityRows(entityType, docs, mapDocument, runId) {
     updated_at: new Date().toISOString()
   }));
   for (const batch of chunk(mappings)) {
-    await supabaseRequest("legacy_id_mappings", {
+    await privateRequest("legacy_id_mappings", {
       method: "POST",
       query: "on_conflict=entity_type,legacy_id",
       body: batch,
