@@ -68,7 +68,7 @@ function stableId(entityType, legacyId) {
 }
 
 async function supabaseRpc(functionName, body) {
-  const baseUrl = env.supabaseUrl.replace(/\\/+$/, "");
+  const baseUrl = env.supabaseUrl.replace(/\/+$/, "");
   const response = await fetch(`${baseUrl}/rest/v1/rpc/${functionName}`, {
     method: "POST",
     headers: {
