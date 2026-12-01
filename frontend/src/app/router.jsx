@@ -37,7 +37,7 @@ export const router = createBrowserRouter(
     {
       path: "/admin",
       element: (
-        <ProtectedRoute>
+        <ProtectedRoute allowedRoles={['SUPER_ADMIN', 'EXAM_CELL_ADMIN', 'DEPARTMENT_ADMIN', 'DATA_ENTRY_OPERATOR', 'VERIFIER']}>
           <AdminLayout />
         </ProtectedRoute>
       ),
