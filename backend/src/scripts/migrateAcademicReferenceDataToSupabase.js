@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import mongoose from "mongoose";
 import { connectDB } from "../config/db.js";
 import { supabaseRequest } from "../config/supabase.js";
+import { env } from "../config/env.js";
 import { Department } from "../modules/departments/department.model.js";
 import { Program } from "../modules/programs/program.model.js";
 import { Regulation } from "../modules/regulations/regulation.model.js";
@@ -11,10 +12,7 @@ import { Subject } from "../modules/subjects/subject.model.js";
 import { CurriculumMapping } from "../modules/curriculum/curriculumMapping.model.js";
 
 const APPLY = process.argv.includes("--apply");
-const privateRequest = (table, options = {}) => supabaseRequest(table, {
-  ...options,
-  headers: { "Accept-Profile": "private", "Content-Profile": "private", ...(options.headers || {}) }
-});
+
 const ENTITY_ORDER = [
   ["departments", Department, (doc) => ({
     code: doc.code, name: doc.name, short_name: doc.shortName || "",
@@ -69,6 +67,25 @@ function stableId(entityType, legacyId) {
   return `${hex.slice(0,8)}-${hex.slice(8,12)}-${hex.slice(12,16)}-${hex.slice(16,20)}-${hex.slice(20)}`;
 }
 
+async function supabaseRpc(functionName, body) {
+  const baseUrl = env.supabaseUrl.replace(/\\/+$/, "");
+  const response = await fetch(`${baseUrl}/rest/v1/rpc/${functionName}`, {
+    method: "POST",
+    headers: {
+      apikey: env.supabaseServiceRoleKey,
+      Authorization: `Bearer ${env.supabaseServiceRoleKey}`,
+      "Content-Type": "application/json",
+      Accept: "application/json"
+    },
+    body: JSON.stringify(body)
+  });
+  const text = await response.text();
+  let data = null;
+  try { data = text ? JSON.parse(text) : null; } catch { data = text; }
+  if (!response.ok) throw new Error(data?.message || data?.hint || `Supabase RPC ${functionName} failed (${response.status})`);
+  return data;
+}
+
 const chunk = (items, size = 100) => {
   const groups = [];
   for (let i = 0; i < items.length; i += size) groups.push(items.slice(i, i + size));
@@ -76,146 +93,10 @@ const chunk = (items, size = 100) => {
 };
 
 async function createRun() {
-  const rows = await privateRequest("migration_runs", {
-    method: "POST",
-    query: "select=id",
-    body: {
-      source_system: "mongodb",
-      target_system: "supabase_postgres",
-      status: "RUNNING",
-      started_at: new Date().toISOString(),
-      notes: "Academic reference-data migration; deterministic UUIDv8 mappings; source MongoDB remains authoritative."
-    },
-    prefer: "return=representation"
+  const id = await supabaseRpc("rigchest_create_migration_run", {
+    p_notes: "Academic reference-data migration; deterministic UUIDv8 mappings; source MongoDB remains authoritative."
   });
-  if (!Array.isArray(rows) || rows.length !== 1) throw new Error("Could not create Supabase migration run record");
-  return rows[0].id;
+  if (typeof id !== "string") throw new Error("Could not create Supabase migration run record");
+  return id;
 }
 
-async function upsertEntityRows(entityType, docs, mapDocument, runId) {
-  const rows = docs.map((doc) => ({
-    id: stableId(entityType, doc._id),
-    ...mapDocument(doc)
-  }));
-  for (const batch of chunk(rows)) {
-    await supabaseRequest(entityType, {
-      method: "POST",
-      query: "on_conflict=id",
-      body: batch,
-      prefer: "resolution=merge-duplicates,return=minimal"
-    });
-  }
-  const mappings = docs.map((doc, index) => ({
-    migration_run_id: runId,
-    entity_type: entityType,
-    legacy_id: String(doc._id),
-    target_id: rows[index].id,
-    mapping_status: "VERIFIED",
-    source_checksum: createHash("sha256").update(JSON.stringify(rows[index])).digest("hex"),
-    updated_at: new Date().toISOString()
-  }));
-  for (const batch of chunk(mappings)) {
-    await privateRequest("legacy_id_mappings", {
-      method: "POST",
-      query: "on_conflict=entity_type,legacy_id",
-      body: batch,
-      prefer: "resolution=merge-duplicates,return=minimal"
-    });
-  }
-  return rows.length;
-}
-
-async function main() {
-  let runId = null;
-  try {
-    await connectDB();
-    const counts = {};
-    const documents = new Map();
-    for (const [entityType, Model] of ENTITY_ORDER) {
-      const docs = await Model.find({}).sort({ _id: 1 }).lean();
-      documents.set(entityType, docs);
-      counts[entityType] = docs.length;
-    }
-
-    // Validate every foreign-key reference before writing any target rows.
-    const knownIds = new Map(
-      ENTITY_ORDER.map(([entityType]) => [
-        entityType,
-        new Set((documents.get(entityType) || []).map((doc) => String(doc._id)))
-      ])
-    );
-    const references = [
-      ["programs", "departmentId", "departments"],
-      ["curriculum_mappings", "batchId", "batches"],
-      ["curriculum_mappings", "programId", "programs"],
-      ["curriculum_mappings", "regulationId", "regulations"],
-      ["curriculum_mappings", "semesterId", "semesters"],
-      ["curriculum_mappings", "subjectId", "subjects"]
-    ];
-    for (const [entityType, field, targetType] of references) {
-      for (const doc of documents.get(entityType) || []) {
-        if (!knownIds.get(targetType).has(String(doc[field]))) {
-          throw new Error(`Broken reference: ${entityType} ${doc._id} -> ${field} ${doc[field]}`);
-        }
-      }
-    }
-
-    console.log(JSON.stringify({
-      mode: APPLY ? "APPLY" : "DRY_RUN",
-      source: "MongoDB",
-      target: "Supabase PostgreSQL",
-      counts,
-      total: Object.values(counts).reduce((sum, count) => sum + count, 0),
-      referenceIntegrity: "passed",
-      writesPerformed: false
-    }, null, 2));
-
-    if (!APPLY) {
-      console.log("Dry run only. Review counts, then rerun with --apply to write the seven reference-data entities.");
-      return;
-    }
-
-    runId = await createRun();
-    const migrated = {};
-    for (const [entityType, , mapDocument] of ENTITY_ORDER) {
-      migrated[entityType] = await upsertEntityRows(
-        entityType, documents.get(entityType) || [], mapDocument, runId
-      );
-    }
-
-    await supabaseRequest("migration_runs", {
-      method: "PATCH",
-      query: `id=eq.${runId}`,
-      body: {
-        status: "COMPLETED",
-        finished_at: new Date().toISOString(),
-        entity_counts: migrated,
-        notes: "Seven academic reference-data entities migrated and ID mappings recorded. MongoDB remains authoritative."
-      },
-      prefer: "return=minimal"
-    });
-    console.log(JSON.stringify({ runId, status: "COMPLETED", migrated }, null, 2));
-  } catch (error) {
-    if (runId) {
-      try {
-        await supabaseRequest("migration_runs", {
-          method: "PATCH",
-          query: `id=eq.${runId}`,
-          body: { status: "FAILED", finished_at: new Date().toISOString(), notes: String(error.message || error).slice(0, 1500) },
-          prefer: "return=minimal"
-        });
-      } catch { /* Preserve the original migration error. */ }
-    }
-    console.error("Reference-data migration failed:", error.message);
-    process.exitCode = 1;
-  } finally {
-    await mongoose.connection.close();
-  }
-}
-
-if (process.env.CONFIRM_RIGCHEST_REFERENCE_MIGRATION === "YES" || !APPLY) {
-  main();
-} else {
-  console.error("Set CONFIRM_RIGCHEST_REFERENCE_MIGRATION=YES together with --apply after reviewing the dry-run report.");
-  process.exitCode = 1;
-}
