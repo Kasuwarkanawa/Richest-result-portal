@@ -57,7 +57,7 @@ export default function LoginPage() {
                 />
                 <div>
                   <h1 className="text-xl font-bold text-[#243447]">
-                    The Kavery Engineering College
+                    HAJIYA RAKIYA GERAWA COLLEGE OF HEALTH SCIENCE AND TECHNOLOGY KANO
                   </h1>
                   <p className="text-sm text-[#6B7A8C]">
                     College Result Portal
@@ -150,7 +150,7 @@ export default function LoginPage() {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full rounded-2xl bg-[#7C9CCF] px-4 py-3.5 font-medium text-white transition hover:bg-[#5F7FAF] disabled:opacity-70"
+                  className="w-full rounded-2xl bg-[#176B4D] px-4 py-3.5 font-medium text-white transition hover:bg-[#21845F] disabled:opacity-70"
                 >
                   {loading ? "Logging in..." : "Login"}
                 </button>
