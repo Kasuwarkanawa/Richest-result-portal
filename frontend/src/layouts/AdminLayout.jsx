@@ -15,7 +15,7 @@ export default function AdminLayout() {
   };
 
   return (
-    <div className="min-h-screen overflow-hidden bg-[#F8FAFC]">
+    <div className="min-h-screen overflow-hidden bg-[#0B2E24]">
       <div className="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:block">
         <AdminSidebar />
       </div>
@@ -38,7 +38,7 @@ export default function AdminLayout() {
       <div className="h-screen overflow-hidden lg:ml-72">
         <MobileAdminTopbar onMenuOpen={() => setMobileMenuOpen(true)} />
 
-        <header className="hidden border-b border-[#E6ECF2] bg-white px-6 py-4 lg:flex lg:items-center lg:justify-between">
+        <header className="hidden border-b border-[#1E5A45] bg-[#103D30] px-6 py-4 lg:flex lg:items-center lg:justify-between">
           <div className="flex items-center gap-4">
             <img
               src="/college-logo.png"
@@ -46,8 +46,8 @@ export default function AdminLayout() {
               className="h-12 w-12 rounded-xl object-contain bg-white"
             />
             <div>
-              <p className="text-sm text-[#6B7A8C]">Welcome</p>
-              <h2 className="font-semibold text-[#243447]">
+              <p className="text-sm text-[#C4D8CF]">Welcome</p>
+              <h2 className="font-semibold text-white">
                 {user?.fullName || "Admin User"}
               </h2>
               <p className="text-xs text-[#6B7A8C]">{user?.role || ""}</p>
@@ -57,14 +57,14 @@ export default function AdminLayout() {
           <div className="flex items-center gap-3">
             <button
               onClick={() => navigate("/")}
-              className="rounded-xl border border-[#E6ECF2] bg-white px-4 py-2 text-sm font-medium text-[#4A6A94]"
+              className="rounded-xl border border-[#2B6B53] bg-[#14503C] px-4 py-2 text-sm font-medium text-white"
             >
               Home
             </button>
 
             <button
               onClick={handleLogout}
-              className="rounded-xl bg-[#7C9CCF] px-4 py-2 text-sm font-medium text-white hover:bg-[#5F7FAF]"
+              className="rounded-xl bg-[#176B4D] px-4 py-2 text-sm font-medium text-white hover:bg-[#21845F]"
             >
               Logout
             </button>
