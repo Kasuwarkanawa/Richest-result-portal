@@ -8,6 +8,8 @@ import { Semester } from "../semesters/semester.model.js";
 import { ApiError } from "../../utils/apiError.js";
 import { ACADEMIC_STATUSES } from "../../config/constants.js";
 import { generateStudentPin, hashStudentPin } from "./studentPin.js";
+import { env } from "../../config/env.js";
+import { supabaseRequest } from "../../config/supabase.js";
 
 
 const isUuid = (v) => /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(v));
