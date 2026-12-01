@@ -69,22 +69,22 @@ export default function HomePage() {
                 Student Portal
               </div>
 
-              <h3 className="text-2xl font-bold text-white">
+              <h3 className="text-2xl font-bold text-[#243447]">
                 Search Published Results
               </h3>
 
-              <p className="mt-3 text-sm leading-7 text-[#C4D8CF]">
+              <p className="mt-3 text-sm leading-7 text-[#6B7A8C]">
                 Students can view the latest published result, access semester-wise
                 result history, and download the official grade sheet where available.
               </p>
 
               <div className="mt-6 space-y-3 text-sm text-[#5F6F82]">
                 <div className="rounded-2xl bg-[#F7FAFD] px-4 py-3">
-                  Search using <span className="font-semibold text-white">Register Number</span> and
-                  <span className="font-semibold text-white"> Date of Birth</span>.
+                  Search using <span className="font-semibold text-[#243447]">Register Number</span> and
+                  <span className="font-semibold text-[#243447]"> Date of Birth</span>.
                 </div>
                 <div className="rounded-2xl bg-[#F7FAFD] px-4 py-3">
-                  View only <span className="font-semibold text-white">published results</span>.
+                  View only <span className="font-semibold text-[#243447]">published results</span>.
                 </div>
                 <div className="rounded-2xl bg-[#F7FAFD] px-4 py-3">
                   Access semester result history and summary details.
@@ -139,7 +139,7 @@ export default function HomePage() {
         </section>
       </main>
 
-      <footer className="border-t border-[#E6ECF2] bg-white">
+      <footer className="border-t border-[#1E5A45] bg-[#103D30]">
         <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-6 text-sm text-[#C4D8CF] sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-8">
           <p>© {new Date().getFullYear()} HAJIYA RAKIYA GERAWA COLLEGE OF HEALTH SCIENCE AND TECHNOLOGY KANO.</p>
           <p>Official Result Publishing Portal</p>
