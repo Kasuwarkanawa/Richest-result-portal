@@ -30,12 +30,25 @@ export default function LoginPage() {
       const response = await api.post("/auth/login", form);
       const data = response.data?.data;
 
+      const roleHome = {
+        SUPER_ADMIN: "/admin/dashboard",
+        EXAM_CELL_ADMIN: "/admin/dashboard",
+        DEPARTMENT_ADMIN: "/admin/dashboard",
+        DATA_ENTRY_OPERATOR: "/admin/exams/marks",
+        VERIFIER: "/admin/results/processing"
+      };
+      const destination = roleHome[data?.user?.role];
+      if (!destination || !data?.accessToken || !data?.user) {
+        setError("This account does not have an enabled portal role. Contact the system administrator.");
+        return;
+      }
+
       setAuthData({
         accessToken: data.accessToken,
         user: data.user
       });
 
-      navigate("/admin/dashboard");
+      navigate(destination, { replace: true });
     } catch (err) {
       setError(err?.response?.data?.message || "Login failed");
     } finally {
