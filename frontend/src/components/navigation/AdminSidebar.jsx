@@ -46,9 +46,9 @@ const sections = [
 
 export default function AdminSidebar() {
   return (
-    <aside className="flex h-screen w-72 flex-col border-r border-[#E6ECF2] bg-[#F3F7FC]">
+    <aside className="flex h-screen w-72 flex-col border-r border-[#1E5A45] bg-[#0B2E24]">
       <div className="shrink-0 p-5">
-        <div className="rounded-3xl border border-[#DCE7F7] bg-white p-4 shadow-sm">
+        <div className="rounded-3xl border border-[#DCE7F7] bg-[#103D30] p-4 shadow-sm">
           <div className="flex items-center gap-3">
             <img
               src="/college-logo.png"
@@ -56,10 +56,10 @@ export default function AdminSidebar() {
               className="h-12 w-12 rounded-xl object-contain bg-white"
             />
             <div>
-              <h2 className="text-base font-bold text-[#243447]">
-                TKEC Result Portal
+              <h2 className="text-base font-bold text-white">
+                RICHEST Result Portal
               </h2>
-              <p className="mt-1 text-sm text-[#6B7A8C]">Admin Panel</p>
+              <p className="mt-1 text-sm text-[#C4D8CF]">Admin Panel</p>
             </div>
           </div>
         </div>
@@ -69,7 +69,7 @@ export default function AdminSidebar() {
         <div className="space-y-6">
           {sections.map((section) => (
             <div key={section.title}>
-              <p className="mb-2 px-2 text-xs font-semibold uppercase tracking-wide text-[#6B7A8C]">
+              <p className="mb-2 px-2 text-xs font-semibold uppercase tracking-wide text-[#C4D8CF]">
                 {section.title}
               </p>
 
@@ -82,8 +82,8 @@ export default function AdminSidebar() {
                     className={({ isActive }) =>
                       `block rounded-xl px-3 py-2.5 text-sm transition ${
                         isActive
-                          ? "bg-[#DCE7F7] text-[#3E5F8A] shadow-sm font-semibold"
-                          : "text-[#334155] hover:bg-white"
+                          ? "bg-[#176B4D] text-white shadow-sm font-semibold"
+                          : "text-[#E1EEE8] hover:bg-[#176B4D]"
                       }`
                     }
                   >
