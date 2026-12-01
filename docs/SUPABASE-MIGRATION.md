@@ -8,7 +8,7 @@
 - MongoDB remains the production/rollback database until parity tests and a controlled cutover are complete.
 
 ## Current target database inspection
-The target Supabase project currently contains 18 public tables and the inspected application tables currently contain zero rows. Row-level security is enabled on all 18 tables. No policies were found. No direct grants to `anon` or `authenticated` were found. The 17 update triggers use `set_updated_at()`.
+The target Supabase project contains 18 public application tables. At the latest inspection all 18 contained zero rows and had RLS enabled. There are no policies on those tables, and the `anon` and `authenticated` roles have no direct table grants. The `service_role` has the required CRUD privileges. This is intentional for the current server-only API adapter; do not open direct browser access as a shortcut.
 
 The backend must use a server-only privileged database connection. Never put a service-role secret or database password in frontend environment variables or source control. Keep public Data API access closed until an explicit least-privilege RLS design is implemented. If the API uses a server-side service-role client, keep that secret only in the backend deployment environment.
 
@@ -19,9 +19,18 @@ The following tables were verified in `public`:
 - Exams and marks: `exam_sessions`, `exam_registrations`, `mark_entries`.
 - Results and publication: `grading_policies`, `processed_results`, `semester_summaries`, `publish_snapshots`, `published_result_snapshot_records`.
 
-### Important model mappings
+## Applied migration infrastructure
+A private migration ledger has now been created in the target Supabase project:
+- `private.migration_runs` tracks each import run and its status/counts.
+- `private.legacy_id_mappings` stores entity-specific MongoDB legacy IDs and their destination UUIDs, with uniqueness in both directions per entity.
+- Both tables have RLS enabled. Only the backend `service_role` has table privileges; `anon` and `authenticated` have none. The `private` schema is not exposed through the public Data API.
+- The migration is recorded as `20261201123516 / create_private_migration_identity_ledger`.
+- The SQL applied to Supabase is versioned in `docs/sql-proposals/20261201123516_create_private_migration_identity_ledger.sql`.
+- No MongoDB records have been imported and no production data or MongoDB settings have been changed.
+
+## Important model mappings
 - Mongo `User.departmentIds[]` maps to the `user_departments` join table; do not store an array on `users`.
-- Mongo ObjectIds map to PostgreSQL UUIDs. Every reference must be converted consistently during data migration; do not assume Mongo ObjectIds are valid UUIDs.
+- Mongo ObjectIds map to PostgreSQL UUIDs using the private ledger. Never assume Mongo ObjectIds are valid UUIDs or cast them directly.
 - `Student.studentPinHash` must remain private and must never be returned by student-facing queries.
 - User password hashes remain bcrypt hashes; preserve the existing custom JWT access/refresh token contract during the first migration phase.
 - `exam_sessions.applicable_regulation_ids` and `applicable_batch_ids` are UUID arrays in the current schema.
@@ -32,7 +41,7 @@ The following tables were verified in `public`:
 ## Backend migration sequence
 1. Introduce a server-only Supabase/PostgreSQL adapter and validate required environment variables without removing MongoDB support.
 2. Complete a read-only dependency inventory for every Mongoose model/service and every route that consumes `req.user`. Keep MongoDB as the active identity provider during this stage.
-3. Design and test a deterministic, auditable Mongo ObjectId-to-PostgreSQL UUID mapping for users and every referenced entity. The current schema has no dedicated legacy-ID mapping ledger; do not begin bulk identity import until this gap is explicitly designed and reviewed. Never cast or reinterpret a Mongo ObjectId as a UUID.
+3. Use the applied private ledger to design and test a deterministic, auditable Mongo ObjectId-to-PostgreSQL UUID mapping for users and every referenced entity. Never cast or reinterpret a Mongo ObjectId as a UUID.
 4. Port reference data modules (departments, programs, regulations, batches, semesters, subjects, curriculum mappings) and establish verified ID mappings before dependent records are imported.
 5. Port user/department persistence and bcrypt-compatible password verification behind an isolated repository. Preserve roles, JWT claims, response shapes, department scoping, and inactive-user behavior. **Do not switch login or issue UUID-based user tokens yet** while any active Mongoose service still expects Mongo ObjectIds.
 6. Port all actor-dependent consumers and audit writes to resolve the same canonical user identity. Verified PostgreSQL user foreign keys include `exam_sessions.result_published_by`, `mark_entries.entered_by/verified_by/locked_by`, `publish_snapshots.published_by/rolled_back_by`, and `user_departments.user_id`. The current Mongo mark-entry and publication services validate actors with `User.findById`; these checks and all writes must be migrated together with their related modules.
