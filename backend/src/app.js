@@ -95,7 +95,7 @@ app.get("/api/health/supabase", async (_req, res) => {
 app.use(async (req, res, next) => {
   if (
     env.authProvider === "supabase" &&
-    (req.path.startsWith("/api/auth") || req.path.startsWith("/api/departments") || req.path.startsWith("/api/programs"))
+    (req.path.startsWith("/api/auth") || req.path.startsWith("/api/departments") || req.path.startsWith("/api/programs") || req.path.startsWith("/api/students"))
   ) {
     return next();
   }
