@@ -55,6 +55,23 @@ const globalLimiter = rateLimit({
 
 app.use(globalLimiter);
 
+// Liveness endpoints must not depend on a database connection. This lets
+// Vercel and operators distinguish a running API process from a failed datastore.
+app.get("/api/health/live", (_req, res) => {
+  return res.status(200).json({
+    success: true,
+    message: "RIGCHEST API process is running",
+    data: { status: "LIVE", serverTime: new Date().toISOString() }
+  });
+});
+
+app.get("/", (_req, res) => {
+  return res.status(200).json({
+    success: true,
+    message: "RIGCHEST Result Portal API is running"
+  });
+});
+
 // Supabase connectivity probe is intentionally before MongoDB middleware.
 // It checks only the server-side PostgREST connection and returns no credentials or row data.
 app.get("/api/health/supabase", async (_req, res) => {
@@ -81,13 +98,6 @@ app.use(async (req, res, next) => {
   } catch (error) {
     next(error);
   }
-});
-
-app.get("/", (req, res) => {
-  res.status(200).json({
-    success: true,
-    message: "RIGCHEST Result Portal API is live"
-  });
 });
 
 app.use("/api", apiRoutes);
