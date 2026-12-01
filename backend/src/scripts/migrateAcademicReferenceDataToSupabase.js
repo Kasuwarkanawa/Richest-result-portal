@@ -78,7 +78,7 @@ async function supabaseRpc(functionName, body) {
   if (!env.supabaseUrl || !env.supabaseServiceRoleKey) {
     throw new Error("Supabase is not configured; set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY");
   }
-  const baseUrl = env.supabaseUrl.replace(/\\/+$/, "");
+  const baseUrl = env.supabaseUrl.replace(/\/+$/, "");
   const response = await fetch(`${baseUrl}/rest/v1/rpc/${functionName}`, {
     method: "POST",
     headers: {
