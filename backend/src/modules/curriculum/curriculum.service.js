@@ -6,6 +6,17 @@ import { Regulation } from "../regulations/regulation.model.js";
 import { Semester } from "../semesters/semester.model.js";
 import { Subject } from "../subjects/subject.model.js";
 import { ApiError } from "../../utils/apiError.js";
+import { env } from "../../config/env.js";
+import { supabaseRequest } from "../../config/supabase.js";
+import { createSupabaseCurriculumMappingRepository } from "./supabaseCurriculumMapping.repository.js";
+
+const supabaseCurriculum = createSupabaseCurriculumMappingRepository({ request: supabaseRequest });
+const translateSupabaseCurriculumError = (error) => {
+  if (error?.status === 404) throw new ApiError(404, error.message);
+  if (error?.status === 409) throw new ApiError(409, error.message);
+  if (error instanceof TypeError) throw new ApiError(400, error.message);
+  throw error;
+};
 
 const validateObjectId = (id, fieldName) => {
   if (!mongoose.Types.ObjectId.isValid(id)) {
@@ -64,6 +75,7 @@ const populateMapping = (query) =>
     .populate("subjectId", "code name shortName subjectType credits isActive");
 
 export const createCurriculumMappingService = async (payload) => {
+  if (env.authProvider === "supabase") { try { return await supabaseCurriculum.createCurriculumMapping(payload); } catch (error) { translateSupabaseCurriculumError(error); } }
   await ensureRefsExist(payload);
 
   const existing = await CurriculumMapping.findOne({
@@ -96,6 +108,7 @@ export const createCurriculumMappingService = async (payload) => {
 };
 
 export const getCurriculumMappingsService = async () => {
+  if (env.authProvider === "supabase") { try { return await supabaseCurriculum.listCurriculumMappings(); } catch (error) { translateSupabaseCurriculumError(error); } }
   return populateMapping(
     CurriculumMapping.find().sort({
       createdAt: -1
@@ -104,6 +117,7 @@ export const getCurriculumMappingsService = async () => {
 };
 
 export const getCurriculumMappingByIdService = async (mappingId) => {
+  if (env.authProvider === "supabase") { try { const item = await supabaseCurriculum.findCurriculumMappingById(mappingId); if (!item) throw new ApiError(404, "Curriculum mapping not found"); return item; } catch (error) { translateSupabaseCurriculumError(error); } }
   validateObjectId(mappingId, "mappingId");
 
   const mapping = await populateMapping(CurriculumMapping.findById(mappingId));
@@ -116,6 +130,7 @@ export const getCurriculumMappingByIdService = async (mappingId) => {
 };
 
 export const updateCurriculumMappingService = async (mappingId, payload) => {
+  if (env.authProvider === "supabase") { try { const item = await supabaseCurriculum.updateCurriculumMapping(mappingId, payload); if (!item) throw new ApiError(404, "Curriculum mapping not found"); return item; } catch (error) { translateSupabaseCurriculumError(error); } }
   validateObjectId(mappingId, "mappingId");
 
   const existing = await CurriculumMapping.findById(mappingId);
