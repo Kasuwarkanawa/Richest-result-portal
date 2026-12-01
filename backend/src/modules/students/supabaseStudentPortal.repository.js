@@ -55,7 +55,7 @@ export const createSupabaseStudentPortalRepository = ({ request } = {}) => {
       await request("published_result_snapshot_records", { query }),
       `active published student ${recordType.toLowerCase()} records`
     );
-    return rows.map(mapRecord).filter(Boolean).sort((a, b) =>
+    return rows.map(mapRecord).filter((row) => row && row.studentId === id).sort((a, b) =>
       b.snapshot.version - a.snapshot.version ||
       new Date(b.snapshot.publishedAt).getTime() - new Date(a.snapshot.publishedAt).getTime()
     );
