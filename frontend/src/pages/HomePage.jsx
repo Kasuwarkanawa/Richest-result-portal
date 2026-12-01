@@ -2,8 +2,8 @@ import { Link } from "react-router-dom";
 
 export default function HomePage() {
   return (
-    <div className="min-h-screen bg-[#F4F7FB] text-[#243447]">
-      <header className="border-b border-[#E6ECF2] bg-white/95 backdrop-blur">
+    <div className="min-h-screen bg-[#0B2E24] text-white">
+      <header className="border-b border-[#1E5A45] bg-[#103D30]/95 backdrop-blur">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-4 sm:px-6 lg:px-8">
           <div className="flex items-center gap-4">
             <img
@@ -12,10 +12,10 @@ export default function HomePage() {
               className="h-14 w-14 rounded-2xl border border-[#E6ECF2] bg-white object-contain p-1 shadow-sm"
             />
             <div>
-              <h1 className="text-lg font-bold text-[#243447] sm:text-xl">
-                The Kavery Engineering College (Autonomous), Mecheri
+              <h1 className="text-lg font-bold text-white sm:text-xl">
+                HAJIYA RAKIYA GERAWA COLLEGE OF HEALTH SCIENCE AND TECHNOLOGY KANO
               </h1>
-              <p className="text-sm text-[#6B7A8C]">Result Publishing Portal</p>
+              <p className="text-sm text-[#C4D8CF]">Result Publishing Portal</p>
             </div>
           </div>
 
@@ -28,7 +28,7 @@ export default function HomePage() {
             </Link>
             <Link
               to="/login"
-              className="rounded-xl bg-[#7C9CCF] px-4 py-2.5 text-sm font-medium text-white transition hover:bg-[#5F7FAF]"
+              className="rounded-xl bg-[#176B4D] px-4 py-2.5 text-sm font-medium text-white transition hover:bg-[#21845F]"
             >
               Admin Login
             </Link>
@@ -49,11 +49,11 @@ export default function HomePage() {
                 />
               </div>
 
-              <h2 className="text-3xl font-bold leading-tight text-[#243447] sm:text-4xl lg:text-5xl">
+              <h2 className="text-3xl font-bold leading-tight text-white sm:text-4xl lg:text-5xl">
                 Official Result Portal for Students and Administration
               </h2>
 
-              <p className="mx-auto mt-5 max-w-3xl text-base leading-7 text-[#6B7A8C] sm:text-lg">
+              <p className="mx-auto mt-5 max-w-3xl text-base leading-7 text-[#C4D8CF] sm:text-lg">
                 Access published semester results, review result history, and manage
                 the complete academic result workflow through one centralized portal.
               </p>
@@ -69,22 +69,22 @@ export default function HomePage() {
                 Student Portal
               </div>
 
-              <h3 className="text-2xl font-bold text-[#243447]">
+              <h3 className="text-2xl font-bold text-white">
                 Search Published Results
               </h3>
 
-              <p className="mt-3 text-sm leading-7 text-[#6B7A8C]">
+              <p className="mt-3 text-sm leading-7 text-[#C4D8CF]">
                 Students can view the latest published result, access semester-wise
                 result history, and download the official grade sheet where available.
               </p>
 
               <div className="mt-6 space-y-3 text-sm text-[#5F6F82]">
                 <div className="rounded-2xl bg-[#F7FAFD] px-4 py-3">
-                  Search using <span className="font-semibold text-[#243447]">Register Number</span> and
-                  <span className="font-semibold text-[#243447]"> Date of Birth</span>.
+                  Search using <span className="font-semibold text-white">Register Number</span> and
+                  <span className="font-semibold text-white"> Date of Birth</span>.
                 </div>
                 <div className="rounded-2xl bg-[#F7FAFD] px-4 py-3">
-                  View only <span className="font-semibold text-[#243447]">published results</span>.
+                  View only <span className="font-semibold text-white">published results</span>.
                 </div>
                 <div className="rounded-2xl bg-[#F7FAFD] px-4 py-3">
                   Access semester result history and summary details.
@@ -93,7 +93,7 @@ export default function HomePage() {
 
               <Link
                 to="/results"
-                className="mt-7 inline-flex rounded-2xl bg-[#7C9CCF] px-5 py-3 font-medium text-white transition hover:bg-[#5F7FAF]"
+                className="mt-7 inline-flex rounded-2xl bg-[#176B4D] px-5 py-3 font-medium text-white transition hover:bg-[#21845F]"
               >
                 Go to Result Search
               </Link>
@@ -104,11 +104,11 @@ export default function HomePage() {
                 Admin Portal
               </div>
 
-              <h3 className="text-2xl font-bold text-[#243447]">
+              <h3 className="text-2xl font-bold text-white">
                 Manage the Result Workflow
               </h3>
 
-              <p className="mt-3 text-sm leading-7 text-[#6B7A8C]">
+              <p className="mt-3 text-sm leading-7 text-[#C4D8CF]">
                 Admin users can manage academic setup, student records, exam
                 registrations, mark entry, result processing, and result publication.
               </p>
@@ -140,8 +140,8 @@ export default function HomePage() {
       </main>
 
       <footer className="border-t border-[#E6ECF2] bg-white">
-        <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-6 text-sm text-[#6B7A8C] sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-8">
-          <p>© {new Date().getFullYear()} The Kavery Engineering College (Autonomous), Mecheri.</p>
+        <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-6 text-sm text-[#C4D8CF] sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-8">
+          <p>© {new Date().getFullYear()} HAJIYA RAKIYA GERAWA COLLEGE OF HEALTH SCIENCE AND TECHNOLOGY KANO.</p>
           <p>Official Result Publishing Portal</p>
         </div>
       </footer>
