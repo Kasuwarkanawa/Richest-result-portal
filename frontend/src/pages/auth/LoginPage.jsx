@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import AuthLayout from "../../layouts/AuthLayout";
-import { setAuthData } from "../../store/authStore";
+import { clearAuthData, setAuthData } from "../../store/authStore";
 import { api } from "../../api/axios";
 
 export default function LoginPage() {
