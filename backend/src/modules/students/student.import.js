@@ -113,7 +113,13 @@ export const importStudentsFromExcel = async (filePath) => {
   const worksheet = workbook.Sheets[firstSheetName];
   const rows = xlsx.utils.sheet_to_json(worksheet, { defval: "" });
 
-  if (env.authProvider === "supabase") {\n    const summary = await importStudentsFromExcelSupabase(rows);\n    try { fs.unlinkSync(filePath); } catch {}\n    return summary;\n  }\n\n  const lookup = await buildLookupMaps();
+  if (env.authProvider === "supabase") {
+    const summary = await importStudentsFromExcelSupabase(rows);
+    try { fs.unlinkSync(filePath); } catch {}
+    return summary;
+  }
+
+  const lookup = await buildLookupMaps();
 
   const summary = {
     totalRows: rows.length,
