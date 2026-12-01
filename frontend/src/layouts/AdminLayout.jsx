@@ -22,7 +22,7 @@ export default function AdminLayout() {
 
       {mobileMenuOpen ? (
         <div className="fixed inset-0 z-50 bg-black/30 lg:hidden">
-          <div className="h-full w-72 bg-white shadow-xl">
+          <div className="h-full w-72 bg-[#0B2E24] shadow-xl">
             <AdminSidebar />
           </div>
 
@@ -50,7 +50,7 @@ export default function AdminLayout() {
               <h2 className="font-semibold text-white">
                 {user?.fullName || "Admin User"}
               </h2>
-              <p className="text-xs text-[#6B7A8C]">{user?.role || ""}</p>
+              <p className="text-xs text-[#C4D8CF]">{user?.role || ""}</p>
             </div>
           </div>
 
