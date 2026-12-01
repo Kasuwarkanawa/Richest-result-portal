@@ -12,7 +12,8 @@
     "reset:batches": "node src/seeds/resetBatches.js",
     "reset:subjects": "node src/seeds/resetSubjects.js",
     "migrate:semester-summary-index": "node src/scripts/migrateSemesterSummaryIndex.js",
-    "test": "node --test"
+    "test": "node --test",
+    "migrate:academic-reference-data": "node src/scripts/migrateAcademicReferenceDataToSupabase.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

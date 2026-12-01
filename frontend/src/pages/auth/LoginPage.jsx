@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import AuthLayout from "../../layouts/AuthLayout";
-import { setAuthData } from "../../store/authStore";
+import { clearAuthData, setAuthData } from "../../store/authStore";
 import { api } from "../../api/axios";
 
 export default function LoginPage() {
@@ -12,7 +12,7 @@ export default function LoginPage() {
     password: ""
   });
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState(() => new URLSearchParams(window.location.search).get("access") === "denied" ? "Access denied: your account is not authorized for the Admin Portal." : "");
 
   const handleChange = (event) => {
     setForm((prev) => ({
@@ -30,12 +30,25 @@ export default function LoginPage() {
       const response = await api.post("/auth/login", form);
       const data = response.data?.data;
 
-      setAuthData({
-        accessToken: data.accessToken,
-        user: data.user
-      });
+      const role = data?.user?.role;
+      const adminRoles = ["SUPER_ADMIN", "EXAM_CELL_ADMIN", "DEPARTMENT_ADMIN", "DATA_ENTRY_OPERATOR", "VERIFIER"];
+      const destinations = {
+        STUDENT: "/student/dashboard",
+        STAFF: "/staff/dashboard",
+        PROVOST: "/provost/dashboard"
+      };
+      const destination = adminRoles.includes(role) ? "/admin/dashboard" : destinations[role];
 
-      navigate("/admin/dashboard");
+      if (data?.accessToken && data?.user && destination) {
+        setAuthData({
+          accessToken: data.accessToken,
+          user: data.user
+        });
+        navigate(destination, { replace: true });
+      } else {
+        clearAuthData();
+        setError("Your account role is not assigned to an active portal. Contact the college administrator.");
+      }
     } catch (err) {
       setError(err?.response?.data?.message || "Login failed");
     } finally {
@@ -57,7 +70,7 @@ export default function LoginPage() {
                 />
                 <div>
                   <h1 className="text-xl font-bold text-[#243447]">
-                    The Kavery Engineering College
+                    HAJIYA RAKIYA GERAWA COLLEGE OF HEALTH SCIENCE AND TECHNOLOGY KANO
                   </h1>
                   <p className="text-sm text-[#6B7A8C]">
                     College Result Portal
@@ -150,7 +163,7 @@ export default function LoginPage() {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full rounded-2xl bg-[#7C9CCF] px-4 py-3.5 font-medium text-white transition hover:bg-[#5F7FAF] disabled:opacity-70"
+                  className="w-full rounded-2xl bg-[#176B4D] px-4 py-3.5 font-medium text-white transition hover:bg-[#21845F] disabled:opacity-70"
                 >
                   {loading ? "Logging in..." : "Login"}
                 </button>
